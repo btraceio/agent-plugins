@@ -1,7 +1,7 @@
 ---
 name: compare
 description: Decide whether a candidate JFR recording regressed against a baseline, and attribute the change to a frame or a metric. Use for before/after checks, "is this build slower", bisecting a performance regression, verifying that a fix actually helped, or any question involving two recordings of the same workload.
-allowed-tools: mcp__plugin_jafar-perf_jafar__jfr_open mcp__plugin_jafar-perf_jafar__jfr_compare mcp__plugin_jafar-perf_jafar__jfr_hotmethods mcp__plugin_jafar-perf_jafar__jfr_stackprofile mcp__plugin_jafar-perf_jafar__jfr_query mcp__plugin_jafar-perf_jafar__jfr_summary
+allowed-tools: mcp__plugin_jafar-perf_jafar__jfr_open mcp__plugin_jafar-perf_jafar__jfr_compare mcp__plugin_jafar-perf_jafar__profile_compare mcp__plugin_jafar-perf_jafar__pprof_open mcp__plugin_jafar-perf_jafar__otlp_open mcp__plugin_jafar-perf_jafar__jfr_hotmethods mcp__plugin_jafar-perf_jafar__jfr_stackprofile mcp__plugin_jafar-perf_jafar__jfr_query mcp__plugin_jafar-perf_jafar__jfr_summary
 ---
 
 # Comparing two recordings
@@ -19,6 +19,18 @@ jfr_compare baselineSessionId=before candidateSessionId=after
 
 Optional: `eventType` to pin the execution-sample type, `minDeltaPct` to set the noise
 floor in percentage points (default 1.0), `limit` for how many changed frames to return.
+
+When either side is a pprof profile or an OTLP profiles file, open it with `pprof_open` or
+`otlp_open` and use `profile_compare`, which takes each side as `{format, sessionId}`:
+
+```
+profile_compare baseline={format: jfr, sessionId: before} candidate={format: pprof, sessionId: 1}
+```
+
+It applies the same significance rule and findings as `jfr_compare`; event rates come only
+when both sides are JFR. It refuses to compare samplers that measure different things — CPU
+against wall clock unless `allowMixedSamplers`, allocation against CPU or wall clock never.
+The result names the sample type it compared and where its counts came from; quote both.
 
 ## Read `comparability` first
 
@@ -63,12 +75,6 @@ Rates in `metrics` stay readable on a thin recording, but no rate finding is rai
 `sufficientSamples` is `false`. The floor counts execution samples, so a recording with plenty
 of other events but too few samples is still thin.
 
-**Servers without these fields.** jafar `v0.29.0`, the version this plugin pins, omits `significant`, `sufficientSamples` and
-`minSamplesPerRecording`. There, `direction` is only the sign of the move, and frame, rate and
-`regression:none` findings are raised however thin the data is. If these fields are missing, check
-`baseline.samples` and `candidate.samples` and each frame's `baselineSamples` and
-`candidateSamples` against the rules above before calling anything a regression or a clean result.
-
 The single most common error to avoid: **a share is not a duration**. A frame growing from
 3% to 9% of samples means the profile's shape changed. If total CPU work also fell, that
 frame may be no slower in absolute terms — it just became a bigger slice of a smaller pie.
@@ -87,7 +93,9 @@ Compare the call paths reaching the changed frame, and its `timeBuckets` — a f
 regressed only in the last two buckets points at state that accumulated (a growing
 collection, a filling cache), not at a code path that got slower.
 
-Then locate the code with `Grep` and state the file and line.
+Then locate the code with `Grep` and state the file and line. Frame names use dotted class
+names, `com.example.OrderService.reprice`, so the source file is
+`com/example/OrderService.java`.
 
 ## When nothing changed
 

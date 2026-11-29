@@ -18,25 +18,27 @@ jfr_tsa correlateBlocking=true
 
 Thread State Analysis returns:
 
-- `stateDistribution` — the share of thread time in each state. This is the headline number.
-- `threadProfiles` and `topThreadsByState` — which threads, not just how many.
+- `stateDistribution` — the share of samples in each state, named by `Thread.State`
+  (`RUNNABLE`, `BLOCKED`, `WAITING`, `TIMED_WAITING`).
+- `threadProfiles` and `topThreadsByState` — which threads, not just how many. Samples are
+  attributed to their `sampledThread`; events without one, such as `jdk.JavaMonitorEnter`,
+  to their `eventThread`.
 - `correlations` — monitor classes and executor queues implicated in blocking.
 - `insights.problematicThreads[]` — each with its own `recommendation`.
 
-Read `stateDistribution` first. If most time is `RUNNABLE`, this is a CPU problem — switch to
-the `cpu` skill. If it is dominated by blocked, waiting or parked states, continue here.
+Read `stateNote` before `stateDistribution`. A JDK recording's samples
+(`jdk.ExecutionSample`) are all `RUNNABLE` whatever the threads did, because HotSpot's sampler
+records running threads only. `jfr_tsa` then adds a `stateNote` saying so, rates every thread
+`NOT_APPLICABLE` and lists no problematic thread. Such a result says nothing about waiting,
+in either direction: `RUNNABLE` at 100% does not make this a CPU problem. Take the evidence
+of waiting from the blocking events instead — `correlations`, and steps 3 and 4 — and decide
+CPU against waiting by comparing their summed durations with the recording's wall clock and
+with `jfr_use`'s CPU utilization.
 
-Check the thread attribution before reading the per-thread fields. jfr-mcp 0.29.0, the
-version this plugin pins, reads each sample's thread from `eventThread`, which
-`jdk.ExecutionSample` and `jdk.NativeMethodSample` do not have. On a recording with those
-samples it files every sample under one thread named `unknown`, so `threadProfiles`,
-`topThreadsByState` and `totalThreads` describe that one pseudo-thread, and the active-thread
-count of `jfr_use` is wrong for the same reason. `stateDistribution` is still usable, because
-it does not depend on the thread. Recordings whose samples carry `eventThread`, such as
-`datadog.ExecutionSample`, are not affected. From the first release after 0.29.0, samples are
-attributed to their `sampledThread`; events without one, such as `jdk.JavaMonitorEnter` in
-`correlations`, still use `eventThread`. A single `unknown` thread holding all the samples
-therefore identifies a 0.29.0 result: do not report its per-thread findings.
+Without a `stateNote`, the samples recorded real states — the Datadog profiler's
+`CONTENDED`, `PARKED` and `SLEEPING` arrive as `BLOCKED`, `WAITING` and `TIMED_WAITING`.
+Then read `stateDistribution`: if most samples are `RUNNABLE`, this is a CPU problem — switch
+to the `cpu` skill. If blocked, waiting or parked states dominate, continue here.
 
 ## 2. Which resource is saturated?
 
@@ -47,6 +49,9 @@ jfr_use resources=all
 The USE method (Utilization, Saturation, Errors) applied to CPU, memory, threads and I/O.
 Each resource carries an `assessment`; `insights.bottlenecks[]` names the saturated ones as
 `cpu_saturation`, `memory_pressure`, `thread_contention` or `queue_saturation`.
+`overallAssessment` is `NEEDS_ATTENTION` whenever a bottleneck is listed. `UNKNOWN` means the
+tool had nothing to judge by, not that the system is healthy: read each resource's
+utilization and assessment, and the `note`, instead.
 
 `queue_saturation` is the one most often missed: an executor whose queue depth grows means
 requests wait before any code runs for them. No amount of method optimisation fixes it.
@@ -55,32 +60,22 @@ Narrow the window when the recording spans a mix of load levels. `jfr_use` and `
 take the same two optional bounds:
 
 ```
-jfr_use startTime=<epochNanos> endTime=<epochNanos> resources=threads
-jfr_tsa startTime=<epochNanos> endTime=<epochNanos> correlateBlocking=true
+jfr_use startTime=<ns> endTime=<ns> resources=threads
+jfr_tsa startTime=<ns> endTime=<ns> correlateBlocking=true
 ```
 
-Pass epoch-nanosecond bounds: the `startTime` of an event, copied from a query result, such
-as the events that bracket a spike. The window selects events by their start time. How a
-bound is read depends on the server version:
+`startTime` and `endTime` are nanoseconds from the recording's start. An epoch-nanosecond
+timestamp — the `startTime` of an event, copied from a query result — is also accepted, so
+the events that bracket a spike can be used as the bounds directly. The window selects
+events by their start time.
 
-- **jfr-mcp 0.29.0, which this plugin pins,** compares the bounds directly with event start
-  times, which are epoch nanoseconds. Epoch bounds therefore work. An offset from the
-  recording's start does not: as `startTime` it excludes nothing, and as `endTime` it
-  excludes every event.
-- **From the first release after 0.29.0,** `startTime` and `endTime` are nanoseconds from the
-  recording's start, and a value at or after the recording's start is read as an epoch
-  timestamp. Epoch bounds therefore work on both versions.
+Confirm the window before reading the metrics. The result's `timeWindow` repeats
+`startTime` and `endTime` as given and adds `recordingStartEpochNanos`,
+`startTimeEpochNanos` and `endTimeEpochNanos`, which show how the bounds were read. Check
+that the last two cover the interval you meant, and quote them in the report.
 
-Confirm the window before reading the metrics, and quote it in the report. From the first
-release after 0.29.0, the result's `timeWindow` repeats `startTime` and `endTime` as given
-and adds `recordingStartEpochNanos`, `startTimeEpochNanos` and `endTimeEpochNanos`, which
-show how the bounds were read. Check that the last two cover the interval you meant.
-
-- A `timeWindow` with only `startTime` and `endTime` comes from 0.29.0. The window was
-  applied as given, so it is right only if both bounds were epoch nanoseconds from this
-  recording. A result for offset bounds is not windowed: do not report it as such.
-- From the first release after 0.29.0, if the recording's start cannot be read, the call fails
-  rather than guessing. Report the failure; do not substitute the whole-recording result.
+- If the recording's start cannot be read, the call fails rather than guessing. Report the
+  failure; do not substitute the whole-recording result.
 - `jfr_tsa` answering with only a `message` that no execution samples fell in the window
   means the window is empty, not that the threads were idle.
 
@@ -116,11 +111,9 @@ condition. `java.util.concurrent` locks and queues do neither; their waiting is
 paths the same way.
 
 Do not use `jdk.ExecutionSample | decorateByTime(jdk.JavaMonitorWait, …)` for this.
-`decorateByTime` joins events that overlap in time **on the same thread**, and JFR takes no
-execution sample of a thread while it waits, so almost every row comes back undecorated.
-Those rows do not show an uncontended baseline. On jfr-mcp 0.29.0 the default thread paths
-are `eventThread/javaThreadId` on both sides, and execution samples have no `eventThread`, so
-that join decorates no sample at all.
+`decorateByTime` joins events that overlap in time **on the same thread**, and the sampler
+takes no execution sample of a thread while it waits, so almost every row comes back
+undecorated. Those rows do not show an uncontended baseline.
 
 ## 4. Parking and sleeping
 

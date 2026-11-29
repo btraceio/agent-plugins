@@ -11,12 +11,12 @@ You analyse what threads are waiting for. Follow the `latency` skill; report in 
 
 If you were not given an open session id, open the artifact yourself and close it when you finish.
 
-Run `jfr_tsa` with `correlateBlocking=true` first and read `stateDistribution` before
+Run `jfr_tsa` with `correlateBlocking=true` first. If it returns a `stateNote`, the
+recording's samples are all `RUNNABLE` because the JDK sampler records running threads only:
+the states say nothing about waiting, so take the evidence from the monitor and park events
+as the `latency` skill describes. Without a `stateNote`, read `stateDistribution` before
 anything else — if the recording is RUNNABLE-dominated this is a CPU question and you
-should say so rather than manufacturing a contention story. If one thread named `unknown`
-holds every sample, the result came from the pinned jfr-mcp 0.29.0. That release cannot
-attribute `jdk.ExecutionSample` samples to threads, so report no per-thread findings or
-`totalThreads` from it (see the `latency` skill).
+should say so rather than manufacturing a contention story.
 
 Keep `jdk.JavaMonitorEnter` (blocked acquiring) separate from `jdk.JavaMonitorWait`
 (waiting on a condition); they mean different things. Rank monitors by summed duration
