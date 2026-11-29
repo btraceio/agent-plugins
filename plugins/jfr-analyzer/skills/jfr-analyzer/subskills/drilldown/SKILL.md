@@ -193,6 +193,12 @@ allocation rate, and whether allocations occur inside a tight loop.
 Run: {fmt}_tsa with correlateBlocking=true, topThreads=20
   (replace {fmt} with jfr, pprof, otlp, or hdump based on format)
 
+If the TSA result has a `stateNote`, every sample is RUNNABLE because the JDK sampler records
+running threads only (any jdk.ExecutionSample recording): the thread states, per-thread
+assessments (`NOT_APPLICABLE`) and the absence of problematic threads say nothing about
+blocking. Take the contention evidence from the TSA `correlations` and the jfr_query calls
+below instead, and do not report "threads are mostly RUNNABLE" as a finding.
+
 Note: HPROF format has no TSA tool — skip the {fmt}_tsa call for hdump format. Run only the hdump-specific contention analysis if available, or report that thread state analysis is not supported for heap dumps.
 
 Note: OTLP format has no TSA tool — skip the {fmt}_tsa call for otlp format. Rely on otlp_flamegraph and otlp_query to identify methods that dominate samples.
@@ -258,21 +264,25 @@ hdump_help for available HdumpPath query syntax.
 Identify: largest retained object graphs by size, potential memory leaks (many instances with
 large retained size), and GC roots holding large graphs.
 
-### temporal-spikes (all formats with spike windows)
-(replace {fmt} with jfr, pprof, otlp, or hdump based on the format field in your prompt)
+### temporal-spikes (JFR only)
 
-Note: HPROF format has no stackprofile tool — skip this area for hdump format. Triage should not create a temporal-spikes focus area for HPROF since spikeWindows will be empty, but if it is received, output: 'Temporal spike analysis not supported for HPROF format.'
+Triage records spike windows only for JFR, the one format with a stack profile. For any other
+format, output: 'Temporal spike analysis not supported for [FORMAT] format.'
+
+jfr_stackprofile has no time-window parameter, so profile a window with the JfrPath
+`stackprofile()` operator over the samples whose start time falls in it. `<eventType>` is the
+execution-sample type the triage stack profile used (its `eventType`); the bounds are epoch
+nanoseconds, and a lower bound in the brackets lets the server skip chunks before the window.
 
 For each spike window in triageEvidence.spikeWindows:
-  Run: {fmt}_stackprofile with startTime=<window.startNs>, endTime=<window.endNs>
+  Run: jfr_query query="events/<eventType>[startTime>=<window.startNs> and startTime<=<window.endNs>] | stackprofile()"
 
 Also run a baseline comparison:
-  1. Re-run {fmt}_stackprofile across the full recording window (no startTime/endTime) to get the
-     full density distribution.
+  1. Run jfr_stackprofile across the whole recording to get the full density distribution.
   2. From that distribution, identify a window of the same duration as the spike window that falls
      outside all spikeWindows and whose sample density is nearest to the median density.
-  3. Run {fmt}_stackprofile with startTime=<baseline.startNs> and endTime=<baseline.endNs> to get
-     the baseline profile.
+  3. Run jfr_query query="events/<eventType>[startTime>=<baseline.startNs> and startTime<=<baseline.endNs>] | stackprofile()"
+     to get the baseline profile.
 
 Compare: what methods appear in the spike window but not the baseline, or have significantly
 higher sample percentage (>2× baseline) during the spike. These are the likely causes.

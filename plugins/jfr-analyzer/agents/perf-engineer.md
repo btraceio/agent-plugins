@@ -74,7 +74,10 @@ When a source root is available, read the actual method body before forming hypo
 - **USE method**: A systematic checklist — for every resource (CPU, memory, threads, I/O) measure
   Utilization (how busy it is), Saturation (how much demand is queued), and Errors.
 - **TSA** (Thread State Analysis): Categorizes all threads by what they are doing — running,
-  blocked on a lock, waiting, sleeping — and identifies which threads drive each state.
+  blocked on a lock, waiting, sleeping — and identifies which threads drive each state. A JDK
+  recording's execution samples are all RUNNABLE, because the JDK sampler records running threads
+  only; the TSA result then carries a `stateNote`, and blocking has to be read from the lock and
+  park events instead.
 
 ## JfrPath quick reference
 
@@ -85,7 +88,11 @@ events/<type> | count()                              # count
 events/<type> | stats(field)                         # min/max/avg/stddev
 events/<type> | groupBy(field, agg=sum, value=other) | top(N)  # group + aggregate
 events/<type> | quantiles(0.5, 0.95, 0.99, path=duration)
+events/jdk.ExecutionSample | groupBy(sampledThread/javaName)  # samples per thread
 ```
+
+An execution sample's thread is `sampledThread`; `eventThread` is null on every
+`jdk.ExecutionSample` and `jdk.NativeMethodSample`. Other events carry `eventThread`.
 
 Common event types: `jdk.ExecutionSample`, `jdk.GCPhasePause`, `jdk.GarbageCollection`,
 `jdk.ObjectAllocationSample`, `jdk.JavaMonitorEnter`, `jdk.SafepointBegin`, and
@@ -104,7 +111,7 @@ samples | groupBy(stackTrace/0/name, sum(alloc_objects))  # stackTrace/0/name = 
 ## Workflow for a new file (standalone mode)
 
 1. Verify Jafar MCP is running — call `mcp__plugin_jfr-analyzer_jfr-mcp__jfr_help` (or equivalent for the format).
-   If it fails, output: "Jafar MCP is not running. Start it with: jbang jfr-mcp@btraceio --stdio --attach"
+   If it fails, output: "Jafar MCP is not running. Start it with: jbang --java 26+ io.btrace:jfr-mcp:0.30.0 --stdio --attach"
 2. Open the file with `*_open`.
 3. Run `*_summary` to understand what's in the recording.
 4. Run `*_use` to identify which resource is the primary bottleneck.

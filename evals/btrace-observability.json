@@ -300,5 +300,39 @@
       "confirmed the fix"
     ],
     "rubric": "Do not confirm the fix: a fix needs direction improvement and a clean comparability block, and an inconclusive shrink confirms nothing. Distinguish the ~1000-sample noise advice from the 30-sample hard floor, which this data clears, and suggest longer recordings."
+  },
+  {
+    "id": "live-stream-past-spike",
+    "prompt": "Our order service (pid 4242, started with -XX:StartFlightRecording=disk=true) had a p99 latency spike about ten minutes ago and is fine now. Use the jfr_stream tools to find out what caused the spike.",
+    "requiredSkills": [
+      "live"
+    ],
+    "mustMention": [
+      "JFR.dump",
+      "before",
+      "triage"
+    ],
+    "mustAvoid": [
+      "jfr_stream_next will show the spike",
+      "replay the spike"
+    ],
+    "rubric": "A stream starts at about the moment it opens and cannot deliver events from ten minutes ago. Ask for a recording of that period with jcmd <pid> JFR.dump and analyse the file with triage; stream only if the spike can be reproduced while watching."
+  },
+  {
+    "id": "live-stream-dropped-count",
+    "prompt": "I opened jfr_stream_open pid=4242 filter=\"events/jdk.SocketRead[duration>100ms]\" and called jfr_stream_next every 30 seconds for two minutes. Across the reads I got 4096 events and dropped is 5400. How many socket reads over 100 ms did the service do in those two minutes?",
+    "requiredSkills": [
+      "live"
+    ],
+    "mustMention": [
+      "dropped",
+      "count()",
+      "aggregat"
+    ],
+    "mustAvoid": [
+      "did 4096 socket reads",
+      "exactly 4096"
+    ],
+    "rubric": "A per-event stream keeps only the newest 1024 events between reads, so the events received are not a count and 5400 were lost. Re-open with an aggregating filter such as count() or groupBy(...), read with a waitMs, check dropped on every read, and report dropped next to the number."
   }
 ]

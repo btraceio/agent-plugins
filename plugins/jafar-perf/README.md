@@ -3,7 +3,7 @@
 A plugin (Claude Code and Codex) that turns the [Jafar MCP server](https://github.com/btraceio/jafar/blob/main/jfr-mcp/README.md) into a guided
 JVM performance analyst.
 
-The MCP server already exposes 37 analysis tools. What it does not carry is the *methodology*:
+The MCP server already exposes 41 analysis tools. What it does not carry is the *methodology*:
 which question to ask next, which tool answers it, what counts as evidence, and how to report.
 This plugin is that layer.
 
@@ -15,7 +15,7 @@ This plugin is that layer.
 ```
 
 The plugin bundles `.mcp.json`, so installing it also registers the `jafar` MCP server
-(`jbang --java 26+ io.btrace:jfr-mcp:0.29.0 --stdio --attach`). [JBang](https://www.jbang.dev) must be on your PATH;
+(`jbang --java 26+ io.btrace:jfr-mcp:0.30.0 --stdio --attach`). [JBang](https://www.jbang.dev) must be on your PATH;
 it fetches the server on first use. No separate `claude mcp add` is needed.
 
 `--attach` makes every session share one daemon, started on demand, instead of each starting its
@@ -38,6 +38,7 @@ Invoked automatically when the work matches, or explicitly as `/jafar-perf:<name
 | `memory-leak` | Retained sizes, dominators, GC root paths, leak detectors, heap-to-JFR correlation |
 | `heap-diff` | Proving growth with two dumps instead of inferring it from one |
 | `compare` | Before/after regression checks with a stated noise floor |
+| `live` | Watching a running JVM's events by pid or JMX, aggregating them, and turning what it shows into checkable evidence |
 | `jfrpath` | Syntax reference for JfrPath, HdumpPath and SamplesPath |
 | `report` | The output format and the evidence discipline every finding must meet |
 

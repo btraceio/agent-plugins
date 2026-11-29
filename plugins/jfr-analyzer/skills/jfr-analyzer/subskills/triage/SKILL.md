@@ -47,7 +47,7 @@ If the call errors or times out, output:
   ❌ Jafar MCP is not running.
 
      Start it with:
-       jbang jfr-mcp@btraceio --stdio --attach
+       jbang --java 26+ io.btrace:jfr-mcp:0.30.0 --stdio --attach
 
      Then re-run /jfr-analyzer.
 
@@ -206,8 +206,17 @@ Mark stackgraph in_progress.
 For JFR: call STACK_TOOL with sessionId.
 
 From the stackprofile result, look for time windows where sample density is more than 2×
-the median bucket density — these are spike windows. Record each as:
-  { "startNs": <value>, "endNs": <value>, "relativeDensity": <multiplier vs median> }
+the median bucket density — these are spike windows. The result carries `bucketCount` and
+each frame's `timeBuckets`, but no times: the buckets divide the span from the first to the
+last sample of the result's `eventType`. Get that span with two jfr_query calls:
+
+  events/<eventType> | select(startTime) | sortBy(startTime, asc=true) | head(1)   → FIRST
+  events/<eventType> | select(startTime) | sortBy(startTime) | head(1)             → LAST
+
+The values are epoch nanoseconds. With N = bucketCount and W = (LAST − FIRST) / (N − 1),
+bucket i (0 ≤ i < N − 1) covers FIRST + i·W to FIRST + (i + 1)·W; the last bucket holds
+only the samples at LAST. Record each spike window as:
+  { "startNs": <epoch ns>, "endNs": <epoch ns>, "relativeDensity": <multiplier vs median> }
 
 Write result to SESSION_DIR/stackgraph.json using the Write tool. Include:
   { "raw": <full stackprofile result>, "spikeWindows": [<spike objects or empty array>] }
@@ -251,6 +260,7 @@ For JFR only — run each query using jfr_query with sessionId:
 **Contention:**
   Query 1: events/jdk.JavaMonitorEnter | stats(duration)
   Query 2: events/jdk.JavaMonitorEnter | groupBy(monitorClass, agg=count) | top(10)
+  Query 3: events/jdk.JavaMonitorEnter | quantiles(0.5, 0.95, 0.99, path=duration)
 
 **Virtual thread pinning (JDK 21+ — ignore error if event is absent):**
   Query: events/jdk.VirtualThreadPinned | count()
@@ -273,6 +283,7 @@ Store ALL results to SESSION_DIR/jvm-gc-lanes.json as a JSON object using Write:
   "safepointQuantiles": <query 2 result>,
   "contention": <query 1 result>,
   "contentionByMonitor": <query 2 result>,
+  "contentionQuantiles": <query 3 result>,
   "virtualThreadPinned": <count or null if absent>,
   "exceptionCount": <winning option result>
 }
@@ -290,10 +301,10 @@ list of problem areas. For each area below, decide whether it is present and wha
 
 | Area id             | Trigger condition                                                                        | Default impact |
 |---------------------|------------------------------------------------------------------------------------------|----------------|
-| gc-pressure         | (JFR only) USE cpu.assessment=HIGH AND GC-related OR gcPauseQuantiles.p95 > 50ms         | high           |
+| gc-pressure         | (JFR only) USE cpu.assessment is HIGH_UTILIZATION or SATURATED AND GC-related OR gcPauseQuantiles.p95 > 50ms | high |
 | allocation-pressure | (JFR only) Top allocating class bytes rate is high; HIGH if co-occurring with gc-pressure | moderate       |
-| thread-contention   | USE threads.assessment=HIGH OR contention.totalEvents > 100 OR virtualThreadPinned count > 0 | high if p99 contention > 100ms, else moderate |
-| cpu-hotspots        | USE cpu.utilization > 60% AND no dominant GC cause                                        | high           |
+| thread-contention   | USE threads.saturation.queueSaturation.assessment=HIGH_QUEUE_SATURATION OR contention.count > 100 OR virtualThreadPinned count > 0 | high if contentionQuantiles.p99 > 100ms, else moderate |
+| cpu-hotspots        | USE cpu.utilization.value > 60 (a percentage; "N/A" without jdk.CPULoad never triggers) AND no dominant GC cause | high |
 | safepoints          | safepoint p99 > 50ms OR safepoint p95 > 20ms                                              | moderate; low if p99 < 10ms |
 | virtual-thread-pinning | virtualThreadPinned count > 0 (JFR only)                                               | high if count > 100, else moderate |
 | heap-memory         | FORMAT=hprof (always present)                                                              | high           |
@@ -302,18 +313,22 @@ list of problem areas. For each area below, decide whether it is present and wha
 When thread-contention is triggered by queue saturation (HIGH_QUEUE_SATURATION):
   - First check for GC-induced saturation (see cross-area rules below) — it takes precedence
     over the cpu-bound/io-bound classification.
-  - If not GC-induced: check TSA stateDistribution. If RUNNABLE% > 80% across pool threads,
+  - If not GC-induced: check the TSA report. If it has a `stateNote`, every sample is RUNNABLE
+    because the JDK sampler records running threads only (any jdk.ExecutionSample recording),
+    so the states cannot tell CPU-bound from I/O-bound: set queueSaturationKind = "undetermined"
+    and say why. Otherwise read stateDistribution: if RUNNABLE% > 80% across pool threads,
     the queued tasks are CPU-bound — increasing pool size will NOT help, it only adds more CPU
     contention. If WAITING/BLOCKED% is dominant instead, pool size may help (I/O-bound tasks).
-  - Record which case applies as queueSaturationKind: "gc-induced", "cpu-bound", or "io-bound"
-    and surface this in the breakpoint explanation.
+  - Record which case applies as queueSaturationKind: "gc-induced", "cpu-bound", "io-bound" or
+    "undetermined" and surface this in the breakpoint explanation.
 
 Cross-area correlation checks (run after all individual areas are classified):
 
   A. GC-induced queue saturation
      Trigger: gc-pressure is present AND thread-contention is present (HIGH_QUEUE_SATURATION).
-     Check: compare gcPauseP99 (from gcPauseQuantiles) against avgQueueTime (from TSA report).
-     Rule: if gcPauseP99 > avgQueueTime × 0.20, then GC stop-the-world pauses are likely
+     Check: compare gcPauseP99 (from gcPauseQuantiles) against avgQueueTimeMs (from USE
+     threads.saturation.queueSaturation).
+     Rule: if gcPauseP99 > avgQueueTimeMs × 0.20, then GC stop-the-world pauses are likely
      responsible for the queue buildup — all threads freeze during GC, requests queue up, and
      on resume the pool faces a backlog. Set queueSaturationKind = "gc-induced".
      In this case, the primary fix is reducing GC pressure (gc-pressure area), not tuning the
@@ -323,7 +338,7 @@ Cross-area correlation checks (run after all individual areas are classified):
                gcPauseP99Ms: <value>, avgQueueTimeMs: <value> }
 
   B. GC masking true CPU utilization
-     Trigger: gc-pressure is present AND (cpu-hotspots is present OR cpu.utilization > 60%).
+     Trigger: gc-pressure is present AND (cpu-hotspots is present OR cpu.utilization.value > 60).
      Interpretation: The reported CPU utilization includes GC worker threads. If GC is
      frequent, a significant share of CPU is GC overhead, not application work. cpu-hotspots
      findings should be read in this context — hotmethods dominated by GC threads mean the

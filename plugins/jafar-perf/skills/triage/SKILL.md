@@ -18,6 +18,9 @@ a flamegraph of a recording that is 90% idle wastes a turn and misleads.
 | `.pprof`, `.pb.gz` | `pprof_*` | pprof profile (async-profiler, Go, Rust) |
 | `.otlp` | `otlp_*` | OpenTelemetry profiles |
 
+No file, but a running JVM — a pid or a JMX `host:port` — is the `live` skill's work: it
+streams the JVM's events with `jfr_stream_open` instead of opening an artifact.
+
 All four families share the same session model: `*_open` returns a session id, every other
 tool defaults to the most recently opened session, `*_close` releases it. You may hold
 sessions of several types at once — that is what makes correlation possible (see
@@ -47,7 +50,9 @@ jfr_diagnose
 Returns `findings[]` and `recommendations[]`, and runs the USE and TSA analyses in-process so
 the resource and thread-state picture arrives with the first call. Treat its output as a
 *routing decision*, not a conclusion — it applies fixed thresholds and knows nothing about
-your service's normal behaviour.
+your service's normal behaviour. On a JDK recording, every execution sample is `RUNNABLE`,
+so the TSA pass reports no thread-state finding; that is not evidence that nothing waited.
+The `latency` skill explains where to look instead.
 
 Read `capabilityGaps` before you believe a negative result. "ALLOCATION PROFILING: Not
 enabled in this recording" means you cannot conclude anything about allocation, not that
