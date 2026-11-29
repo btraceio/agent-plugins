@@ -38,6 +38,7 @@ Invoked automatically when the work matches, or explicitly as `/jafar-perf:<name
 | `memory-leak` | Retained sizes, dominators, GC root paths, leak detectors, heap-to-JFR correlation |
 | `heap-diff` | Proving growth with two dumps instead of inferring it from one |
 | `compare` | Before/after regression checks with a stated noise floor |
+| `live` | Watching a running JVM's events by pid or JMX, aggregating them, and turning what it shows into checkable evidence |
 | `jfrpath` | Syntax reference for JfrPath, HdumpPath and SamplesPath |
 | `report` | The output format and the evidence discipline every finding must meet |
 
