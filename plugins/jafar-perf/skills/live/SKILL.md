@@ -1,6 +1,6 @@
 ---
 name: live
-description: Watch a running JVM's JFR events as they happen with the jfr_stream tools — by pid on the MCP server's machine or over JMX — and measure what it is doing now. Use when the user gives a pid or a host:port instead of a file, wants to watch a JVM while reproducing a problem, or asks what a live service is doing right now. For a .jfr file, use triage instead.
+description: Watch a running JVM's JFR events as they happen with jfr_stream_open, jfr_stream_next and jfr_stream_close — by pid on the MCP server's machine or over JMX — and measure what it is doing now. Use when the user gives a pid or a host:port instead of a file, wants to watch a JVM while reproducing a problem, or asks what a live service is doing right now. For a .jfr file, use triage instead.
 allowed-tools: mcp__plugin_jafar-perf_jafar__jfr_stream_open mcp__plugin_jafar-perf_jafar__jfr_stream_next mcp__plugin_jafar-perf_jafar__jfr_stream_close mcp__plugin_jafar-perf_jafar__jfr_help
 ---
 

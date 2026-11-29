@@ -19,7 +19,7 @@ a flamegraph of a recording that is 90% idle wastes a turn and misleads.
 | `.otlp` | `otlp_*` | OpenTelemetry profiles |
 
 No file, but a running JVM — a pid or a JMX `host:port` — is the `live` skill's work: it
-streams the JVM's events with `jfr_stream_*` instead of opening an artifact.
+streams the JVM's events with `jfr_stream_open` instead of opening an artifact.
 
 All four families share the same session model: `*_open` returns a session id, every other
 tool defaults to the most recently opened session, `*_close` releases it. You may hold
