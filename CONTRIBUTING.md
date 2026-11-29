@@ -29,7 +29,9 @@ line. It is not part of `validate-marketplace.sh`, because it needs the publishe
 
 The plugins pin `jfr-mcp` to an exact release so that a new upstream version cannot change an install
 out from under the skills. To move the pin, update `io.btrace:jfr-mcp:<version>` in
-`plugins/jafar-perf/.mcp.json`, `plugins/jfr-analyzer/.mcp.json`, `extensions/mcp-servers.ts` and both
-plugin READMEs, then run the `--pinned` check. `validate-repository.js` fails if they disagree or if
-the `jfr-mcp@btraceio` catalog alias comes back.
+`plugins/jafar-perf/.mcp.json`, `plugins/jfr-analyzer/.mcp.json`, `extensions/mcp-servers.ts`, both
+plugin READMEs, and the start commands in `plugins/jfr-analyzer` (its `perf-engineer` agent, the
+`jfr-analyzer` skill and its `triage` subskill), then run the `--pinned` check.
+`validate-repository.js` lists these files, and fails if they disagree or if the `jfr-mcp@btraceio`
+catalog alias comes back.
 
