@@ -1,7 +1,7 @@
 ---
 name: latency
 description: Investigate response-time problems that are not CPU-bound — lock contention, thread parking, executor queue saturation, blocking I/O, and per-endpoint latency attribution. Use when the user reports slow requests, p99 spikes, timeouts, deadlock suspicion, or when triage shows threads blocked rather than running.
-allowed-tools: mcp__plugin_jafar-perf_jafar__jfr_tsa mcp__plugin_jafar-perf_jafar__jfr_use mcp__plugin_jafar-perf_jafar__jfr_query mcp__plugin_jafar-perf_jafar__jfr_list_types mcp__plugin_jafar-perf_jafar__jfr_stackprofile mcp__plugin_jafar-perf_jafar__pprof_tsa
+allowed-tools: mcp__plugin_jafar-perf_jafar__jfr_tsa mcp__plugin_jafar-perf_jafar__jfr_use mcp__plugin_jafar-perf_jafar__jfr_query mcp__plugin_jafar-perf_jafar__jfr_flamegraph mcp__plugin_jafar-perf_jafar__jfr_list_types mcp__plugin_jafar-perf_jafar__jfr_stackprofile mcp__plugin_jafar-perf_jafar__pprof_tsa
 ---
 
 # Latency analysis
@@ -18,13 +18,27 @@ jfr_tsa correlateBlocking=true
 
 Thread State Analysis returns:
 
-- `stateDistribution` — the share of thread time in each state. This is the headline number.
-- `threadProfiles` and `topThreadsByState` — which threads, not just how many.
+- `stateDistribution` — the share of samples in each state, named by `Thread.State`
+  (`RUNNABLE`, `BLOCKED`, `WAITING`, `TIMED_WAITING`).
+- `threadProfiles` and `topThreadsByState` — which threads, not just how many. Samples are
+  attributed to their `sampledThread`; events without one, such as `jdk.JavaMonitorEnter`,
+  to their `eventThread`.
 - `correlations` — monitor classes and executor queues implicated in blocking.
 - `insights.problematicThreads[]` — each with its own `recommendation`.
 
-Read `stateDistribution` first. If most time is `RUNNABLE`, this is a CPU problem — switch to
-the `cpu` skill. If it is dominated by blocked, waiting or parked states, continue here.
+Read `stateNote` before `stateDistribution`. A JDK recording's samples
+(`jdk.ExecutionSample`) are all `RUNNABLE` whatever the threads did, because HotSpot's sampler
+records running threads only. `jfr_tsa` then adds a `stateNote` saying so, rates every thread
+`NOT_APPLICABLE` and lists no problematic thread. Such a result says nothing about waiting,
+in either direction: `RUNNABLE` at 100% does not make this a CPU problem. Take the evidence
+of waiting from the blocking events instead — `correlations`, and steps 3 and 4 — and decide
+CPU against waiting by comparing their summed durations with the recording's wall clock and
+with `jfr_use`'s CPU utilization.
+
+Without a `stateNote`, the samples recorded real states — the Datadog profiler's
+`CONTENDED`, `PARKED` and `SLEEPING` arrive as `BLOCKED`, `WAITING` and `TIMED_WAITING`.
+Then read `stateDistribution`: if most samples are `RUNNABLE`, this is a CPU problem — switch
+to the `cpu` skill. If blocked, waiting or parked states dominate, continue here.
 
 ## 2. Which resource is saturated?
 
@@ -35,6 +49,9 @@ jfr_use resources=all
 The USE method (Utilization, Saturation, Errors) applied to CPU, memory, threads and I/O.
 Each resource carries an `assessment`; `insights.bottlenecks[]` names the saturated ones as
 `cpu_saturation`, `memory_pressure`, `thread_contention` or `queue_saturation`.
+`overallAssessment` is `NEEDS_ATTENTION` whenever a bottleneck is listed. `UNKNOWN` means the
+tool had nothing to judge by, not that the system is healthy: read each resource's
+utilization and assessment, and the `note`, instead.
 
 `queue_saturation` is the one most often missed: an executor whose queue depth grows means
 requests wait before any code runs for them. No amount of method optimisation fixes it.
@@ -54,12 +71,9 @@ events by their start time.
 
 Confirm the window before reading the metrics. The result's `timeWindow` repeats
 `startTime` and `endTime` as given and adds `recordingStartEpochNanos`,
-`startTimeEpochNanos` and `endTimeEpochNanos`, which show how the bounds were interpreted.
-Check that they cover the interval you meant, and quote them in the report.
+`startTimeEpochNanos` and `endTimeEpochNanos`, which show how the bounds were read. Check
+that the last two cover the interval you meant, and quote them in the report.
 
-- A `timeWindow` without those three fields comes from a server that predates this contract.
-  It compares the bounds with epoch timestamps as given, so offsets from the recording's
-  start select nothing. Do not report such a result as windowed.
 - If the recording's start cannot be read, the call fails rather than guessing. Report the
   failure; do not substitute the whole-recording result.
 - `jfr_tsa` answering with only a `message` that no execution samples fell in the window
@@ -82,17 +96,24 @@ them.
 jfr_query query="events/jdk.JavaMonitorEnter | groupBy(monitorClass, agg=sum, value=duration) | top(10, by=value)"
 ```
 
-To find *what code* was contending, correlate execution samples with the wait window on the
-same thread:
+To find *what code* was contending, read the stack traces of the monitor events themselves.
+Each event records the stack of the thread that blocked or waited. Build one graph per event
+type and keep them apart, as above:
 
 ```
-jfr_query query="events/jdk.ExecutionSample | decorateByTime(jdk.JavaMonitorWait, fields=monitorClass,duration) | groupBy($decorator.monitorClass, agg=count) | top(10, by=count)"
+jfr_flamegraph eventType=jdk.JavaMonitorEnter direction=bottom-up format=folded
+jfr_flamegraph eventType=jdk.JavaMonitorWait direction=bottom-up format=folded
 ```
 
-`decorateByTime` joins events that overlap in time **on the same thread** (thread path
-defaults to `eventThread/javaThreadId`). Rows where `$decorator.monitorClass` is null were
-sampled outside any wait — that is the uncontended baseline, and it belongs in the report
-as the comparison.
+The first shows where threads blocked acquiring a monitor, the second where they waited on a
+condition. `java.util.concurrent` locks and queues do neither; their waiting is
+`jdk.ThreadPark`, covered next, and `jfr_flamegraph eventType=jdk.ThreadPark` gives its code
+paths the same way.
+
+Do not use `jdk.ExecutionSample | decorateByTime(jdk.JavaMonitorWait, …)` for this.
+`decorateByTime` joins events that overlap in time **on the same thread**, and the sampler
+takes no execution sample of a thread while it waits, so almost every row comes back
+undecorated. Those rows do not show an uncontended baseline.
 
 ## 4. Parking and sleeping
 

@@ -6,7 +6,7 @@
       "args": [
         "--java",
         "26+",
-        "io.btrace:jfr-mcp:0.29.0",
+        "io.btrace:jfr-mcp:0.30.0",
         "--stdio",
         "--attach"
       ]

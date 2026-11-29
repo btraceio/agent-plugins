@@ -10,3 +10,4 @@
 - `btrace-extension-authoring` skill for designing a new extension against a target library.
 - `jafar-perf` `compare` skill covers the `jfr_compare` significance rules and thin-data results that follow jafar `v0.29.0`.
 - `btrace-observability` MCP server runs BTrace `3.0.0-RC1` from Maven Central instead of the 3.0.0 snapshot.
+- `jafar-perf` and `jfr-analyzer` run jfr-mcp `0.30.0`. The `jafar-perf` skills describe its thread attribution, `jfr_use`/`jfr_tsa` time windows, `decorateByTime` thread defaults, all-`RUNNABLE` JDK sample states, `jfr_use` assessments and `profile_compare`.

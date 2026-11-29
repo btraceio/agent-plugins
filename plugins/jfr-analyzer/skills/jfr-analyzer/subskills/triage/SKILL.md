@@ -302,11 +302,14 @@ list of problem areas. For each area below, decide whether it is present and wha
 When thread-contention is triggered by queue saturation (HIGH_QUEUE_SATURATION):
   - First check for GC-induced saturation (see cross-area rules below) — it takes precedence
     over the cpu-bound/io-bound classification.
-  - If not GC-induced: check TSA stateDistribution. If RUNNABLE% > 80% across pool threads,
+  - If not GC-induced: check the TSA report. If it has a `stateNote`, every sample is RUNNABLE
+    because the JDK sampler records running threads only (any jdk.ExecutionSample recording),
+    so the states cannot tell CPU-bound from I/O-bound: set queueSaturationKind = "undetermined"
+    and say why. Otherwise read stateDistribution: if RUNNABLE% > 80% across pool threads,
     the queued tasks are CPU-bound — increasing pool size will NOT help, it only adds more CPU
     contention. If WAITING/BLOCKED% is dominant instead, pool size may help (I/O-bound tasks).
-  - Record which case applies as queueSaturationKind: "gc-induced", "cpu-bound", or "io-bound"
-    and surface this in the breakpoint explanation.
+  - Record which case applies as queueSaturationKind: "gc-induced", "cpu-bound", "io-bound" or
+    "undetermined" and surface this in the breakpoint explanation.
 
 Cross-area correlation checks (run after all individual areas are classified):
 

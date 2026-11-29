@@ -47,7 +47,9 @@ jfr_diagnose
 Returns `findings[]` and `recommendations[]`, and runs the USE and TSA analyses in-process so
 the resource and thread-state picture arrives with the first call. Treat its output as a
 *routing decision*, not a conclusion — it applies fixed thresholds and knows nothing about
-your service's normal behaviour.
+your service's normal behaviour. On a JDK recording, every execution sample is `RUNNABLE`,
+so the TSA pass reports no thread-state finding; that is not evidence that nothing waited.
+The `latency` skill explains where to look instead.
 
 Read `capabilityGaps` before you believe a negative result. "ALLOCATION PROFILING: Not
 enabled in this recording" means you cannot conclude anything about allocation, not that

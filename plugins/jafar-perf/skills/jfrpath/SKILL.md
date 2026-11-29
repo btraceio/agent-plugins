@@ -77,8 +77,8 @@ events/jdk.JavaMonitorEnter[startTime>=<epochNanos> and duration>10ms]
 read in the server's local timezone — write the offset when the hour matters.
 
 These are JfrPath filters on epoch time. The `startTime` and `endTime` *parameters* of
-`jfr_use` and `jfr_tsa` are a different thing — nanoseconds from the recording's start; the
-`latency` skill covers them.
+`jfr_use` and `jfr_tsa` are a different thing — nanoseconds from the recording's start, or an
+epoch timestamp; the `latency` skill covers them.
 
 **What a query costs on a large recording.** Two choices decide it, and neither changes the
 result:
@@ -124,12 +124,21 @@ events/jdk.FileRead | select(path, formatDuration(duration) as dur) | sortBy(dur
 ### Correlation
 
 ```
-decorateByTime(<type>, fields=f1,f2 [, threadPath=] [, decoratorThreadPath=])
+decorateByTime(<type>, [threadPath=<path>,] [decoratorThreadPath=<path>,] fields=f1,f2)
 decorateByKey(<type>, key=<path>, decoratorKey=<path>, fields=f1,f2)
 ```
 
-`decorateByTime` matches events overlapping in time **on the same thread** (thread path
-defaults to `eventThread/javaThreadId`). `decorateByKey` joins on a shared correlation id —
+`decorateByTime` matches events overlapping in time **on the same thread**. Without
+`threadPath`/`decoratorThreadPath`, each event's own thread is used: `sampledThread` for
+samples, else `eventThread`. Name a path only when the thread is somewhere else, such as a
+custom event's own thread field.
+
+The same rule applies to filters and grouping. `sampledThread/javaName` and
+`sampledThread/javaThreadId` are the thread of a sample, and `eventThread/…` is null for
+every `jdk.ExecutionSample` and `jdk.NativeMethodSample`. Other events, including
+`datadog.ExecutionSample`, carry `eventThread`.
+
+`decorateByKey` joins on a shared correlation id —
 prefer it when one exists, as it is exact and cheaper. Decorated fields are read with the
 `$decorator.` prefix and work in `groupBy`, `select` and filters.
 
