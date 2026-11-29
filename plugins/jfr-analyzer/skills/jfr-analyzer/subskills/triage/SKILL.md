@@ -297,14 +297,17 @@ Mark jvm-gc-lanes completed.
 Mark synthesize in_progress.
 
 Combine USE report, TSA report, stackgraph spike windows, and JVM/GC lane data into a ranked
-list of problem areas. For each area below, decide whether it is present and what its impact is:
+list of problem areas. For each area below, decide whether it is present and what its impact is.
+The USE report keeps each resource under `resources` (`resources.cpu`, `resources.threads`, …).
+`resources.threads.saturation` holds the lock-contention fields directly; only when the recording
+has executor-queue events does it split into `lockContention` and `queueSaturation`.
 
 | Area id             | Trigger condition                                                                        | Default impact |
 |---------------------|------------------------------------------------------------------------------------------|----------------|
-| gc-pressure         | (JFR only) USE cpu.assessment is HIGH_UTILIZATION or SATURATED AND GC-related OR gcPauseQuantiles.p95 > 50ms | high |
+| gc-pressure         | (JFR only) USE resources.cpu.assessment is HIGH_UTILIZATION or SATURATED AND GC-related OR gcPauseQuantiles.p95 > 50ms | high |
 | allocation-pressure | (JFR only) Top allocating class bytes rate is high; HIGH if co-occurring with gc-pressure | moderate       |
-| thread-contention   | USE threads.saturation.queueSaturation.assessment=HIGH_QUEUE_SATURATION OR contention.count > 100 OR virtualThreadPinned count > 0 | high if contentionQuantiles.p99 > 100ms, else moderate |
-| cpu-hotspots        | USE cpu.utilization.value > 60 (a percentage; "N/A" without jdk.CPULoad never triggers) AND no dominant GC cause | high |
+| thread-contention   | USE resources.threads.saturation.queueSaturation.assessment=HIGH_QUEUE_SATURATION OR contention.count > 100 OR virtualThreadPinned count > 0 | high if contentionQuantiles.p99 > 100ms, else moderate |
+| cpu-hotspots        | USE resources.cpu.utilization.value > 60 (a percentage; "N/A" without jdk.CPULoad never triggers) AND no dominant GC cause | high |
 | safepoints          | safepoint p99 > 50ms OR safepoint p95 > 20ms                                              | moderate; low if p99 < 10ms |
 | virtual-thread-pinning | virtualThreadPinned count > 0 (JFR only)                                               | high if count > 100, else moderate |
 | heap-memory         | FORMAT=hprof (always present)                                                              | high           |
@@ -327,7 +330,7 @@ Cross-area correlation checks (run after all individual areas are classified):
   A. GC-induced queue saturation
      Trigger: gc-pressure is present AND thread-contention is present (HIGH_QUEUE_SATURATION).
      Check: compare gcPauseP99 (from gcPauseQuantiles) against avgQueueTimeMs (from USE
-     threads.saturation.queueSaturation).
+     resources.threads.saturation.queueSaturation).
      Rule: if gcPauseP99 > avgQueueTimeMs × 0.20, then GC stop-the-world pauses are likely
      responsible for the queue buildup — all threads freeze during GC, requests queue up, and
      on resume the pool faces a backlog. Set queueSaturationKind = "gc-induced".
@@ -338,7 +341,7 @@ Cross-area correlation checks (run after all individual areas are classified):
                gcPauseP99Ms: <value>, avgQueueTimeMs: <value> }
 
   B. GC masking true CPU utilization
-     Trigger: gc-pressure is present AND (cpu-hotspots is present OR cpu.utilization.value > 60).
+     Trigger: gc-pressure is present AND (cpu-hotspots is present OR resources.cpu.utilization.value > 60).
      Interpretation: The reported CPU utilization includes GC worker threads. If GC is
      frequent, a significant share of CPU is GC overhead, not application work. cpu-hotspots
      findings should be read in this context — hotmethods dominated by GC threads mean the
