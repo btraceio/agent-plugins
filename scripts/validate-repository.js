@@ -74,7 +74,16 @@ for (const file of javaFiles) {
 
 // Every jfr-mcp launch attaches to one shared daemon, so they must all name the same exact release.
 // The catalog alias floats to whatever was published last, which is what the pin exists to prevent.
-const jfrMcpFiles = ['extensions/mcp-servers.ts', 'plugins/jafar-perf/.mcp.json', 'plugins/jafar-perf/README.md', 'plugins/jfr-analyzer/.mcp.json', 'plugins/jfr-analyzer/README.md'];
+const jfrMcpFiles = [
+  'extensions/mcp-servers.ts',
+  'plugins/jafar-perf/.mcp.json',
+  'plugins/jafar-perf/README.md',
+  'plugins/jfr-analyzer/.mcp.json',
+  'plugins/jfr-analyzer/README.md',
+  'plugins/jfr-analyzer/agents/perf-engineer.md',
+  'plugins/jfr-analyzer/skills/jfr-analyzer/SKILL.md',
+  'plugins/jfr-analyzer/skills/jfr-analyzer/subskills/triage/SKILL.md',
+];
 const jfrMcpRefs = new Set();
 for (const file of jfrMcpFiles) {
   const refs = fs.readFileSync(path.join(root, file), 'utf8').match(/jfr-mcp@btraceio|io\.btrace:jfr-mcp:[^\s"]*/g) || [];
