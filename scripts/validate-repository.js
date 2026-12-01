@@ -72,8 +72,14 @@ for (const file of javaFiles) {
   if (/^\/\/DEPS .*-SNAPSHOT/m.test(body) && !/^\/\/REPOS .*snapshots/m.test(body)) errors.push(`${path.relative(root, file)}: snapshot //DEPS without a snapshot //REPOS`);
 }
 
-// Every jfr-mcp launch attaches to one shared daemon, so they must all name the same exact release.
-// The catalog alias floats to whatever was published last, which is what the pin exists to prevent.
+// Every launch of the Jafar MCP server attaches to one shared daemon, so they must all name the same
+// exact release. The catalog alias floats to whatever was published last, which is what the pin
+// exists to prevent.
+//
+// The server is io.btrace:jafar-mcp; up to 0.30.0 it was published as io.btrace:jfr-mcp, and its
+// catalog alias was jfr-mcp@btraceio. Both spellings are recognised, so that the pin can move from
+// io.btrace:jfr-mcp:0.30.0 to the first io.btrace:jafar-mcp release in one change, and neither
+// alias can come back.
 const jfrMcpFiles = [
   'extensions/mcp-servers.ts',
   'plugins/jafar-perf/.mcp.json',
@@ -86,14 +92,23 @@ const jfrMcpFiles = [
 ];
 const jfrMcpRefs = new Set();
 for (const file of jfrMcpFiles) {
-  const refs = fs.readFileSync(path.join(root, file), 'utf8').match(/jfr-mcp@btraceio|io\.btrace:jfr-mcp:[^\s"]*/g) || [];
-  if (refs.length === 0) errors.push(`${file}: no jfr-mcp launch found`);
+  const refs = fs.readFileSync(path.join(root, file), 'utf8').match(/(?:jafar-mcp|jfr-mcp)(?:-latest)?@btraceio|io\.btrace:(?:jafar-mcp|jfr-mcp):[^\s"`)]*/g) || [];
+  if (refs.length === 0) errors.push(`${file}: no Jafar MCP server launch found`);
   for (const ref of refs) {
-    if (!/^io\.btrace:jfr-mcp:\d+\.\d+\.\d+$/.test(ref)) errors.push(`${file}: ${ref} is not pinned to an exact release`);
+    if (!/^io\.btrace:(?:jafar-mcp|jfr-mcp):\d+\.\d+\.\d+$/.test(ref)) errors.push(`${file}: ${ref} is not pinned to an exact release`);
+    // io.btrace:jafar-mcp has no release at or below 0.30.0, and io.btrace:jfr-mcp none above it
+    // (from then on it is a POM that relocates to jafar-mcp): a pin on the wrong side resolves to
+    // nothing, or only through the relocation.
+    const pin = ref.match(/^io\.btrace:(jafar-mcp|jfr-mcp):(\d+)\.(\d+)\.(\d+)$/);
+    if (pin) {
+      const beforeRename = Number(pin[2]) === 0 && (Number(pin[3]) < 30 || (Number(pin[3]) === 30 && Number(pin[4]) === 0));
+      if (pin[1] === 'jafar-mcp' && beforeRename) errors.push(`${file}: ${ref} does not exist; releases up to 0.30.0 are io.btrace:jfr-mcp`);
+      if (pin[1] === 'jfr-mcp' && !beforeRename) errors.push(`${file}: ${ref} is a relocation POM; pin io.btrace:jafar-mcp:${pin[2]}.${pin[3]}.${pin[4]}`);
+    }
     jfrMcpRefs.add(ref);
   }
 }
-if (jfrMcpRefs.size > 1) errors.push(`jfr-mcp launches disagree: ${[...jfrMcpRefs].join(', ')}`);
+if (jfrMcpRefs.size > 1) errors.push(`Jafar MCP server launches disagree: ${[...jfrMcpRefs].join(', ')}`);
 
 if (errors.length) {
   console.error(errors.map(error => `- ${error}`).join('\n'));

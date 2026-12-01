@@ -1,6 +1,6 @@
 name: Tool drift
 
-# The skills and agents of the jfr-mcp plugins name the server's tools explicitly, and the server is
+# The skills and agents of the Jafar MCP server's plugins name the server's tools explicitly, and the server is
 # developed in btraceio/jafar. The drift this job exists to catch therefore happens when *that*
 # repository changes, not when this one does, so a push-triggered job alone would never run at the
 # moment it matters. The weekly schedule is the point; the push and pull_request triggers only catch
@@ -47,7 +47,8 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      # Deliberately the same install path the jfr-mcp README tells users to run, so a break in
+      # Deliberately the same install path the server's README tells users to run (the module
+      # directory is still jfr-mcp/ in btraceio/jafar; the server is jafar-mcp), so a break in
       # that path shows up here rather than in someone's terminal.
       - name: Install the published MCP server
         id: install
@@ -88,7 +89,7 @@ jobs:
                 '  are affected. The pin or the skills in this repository need fixing.');
             }
             if (process.env.LATEST_OUTCOME === 'failure') {
-              causes.push('- **Latest release:** `jfr-mcp@btraceio` fails the check. Installs are unaffected until',
+              causes.push('- **Latest release:** `jafar-mcp@btraceio` fails the check. Installs are unaffected until',
                 '  the pin moves, but a tool was probably renamed or removed in btraceio/jafar.');
             }
             if (causes.length === 0) {
