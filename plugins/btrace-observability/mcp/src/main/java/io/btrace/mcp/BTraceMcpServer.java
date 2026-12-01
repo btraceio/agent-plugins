@@ -1,4 +1,4 @@
-//DEPS io.btrace:btrace:3.0.0-RC1
+//DEPS io.btrace:btrace:3.0.0-RC2
 //DEPS org.slf4j:slf4j-api:2.0.18
 //DEPS org.slf4j:slf4j-simple:2.0.18
 //JAVA 11+
