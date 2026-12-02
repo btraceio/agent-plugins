@@ -47,7 +47,7 @@ If the call errors or times out, output:
   ❌ Jafar MCP is not running.
 
      Start it with:
-       jbang --java 26+ io.btrace:jfr-mcp:0.30.0 --stdio --attach
+       jbang --java 26+ io.btrace:jafar-mcp:0.31.0 --stdio --attach
 
      Then re-run /jfr-analyzer.
 

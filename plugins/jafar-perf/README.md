@@ -15,7 +15,7 @@ This plugin is that layer.
 ```
 
 The plugin bundles `.mcp.json`, so installing it also registers the `jafar` MCP server
-(`jbang --java 26+ io.btrace:jfr-mcp:0.30.0 --stdio --attach`). [JBang](https://www.jbang.dev) must be on your PATH;
+(`jbang --java 26+ io.btrace:jafar-mcp:0.31.0 --stdio --attach`). [JBang](https://www.jbang.dev) must be on your PATH;
 it fetches the server on first use. No separate `claude mcp add` is needed.
 
 `--attach` makes every session share one daemon, started on demand, instead of each starting its
