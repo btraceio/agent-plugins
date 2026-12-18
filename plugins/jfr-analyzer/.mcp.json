@@ -5,8 +5,8 @@
       "command": "jbang",
       "args": [
         "--java",
-        "26+",
-        "io.btrace:jafar-mcp:0.31.0",
+        "25+",
+        "io.btrace:jafar-mcp:0.32.1",
         "--stdio",
         "--attach"
       ]
