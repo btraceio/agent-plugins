@@ -9,7 +9,10 @@ Use built-in BTrace functionality for a one-off observation. Use an extension wh
 reusable integration—such as metrics export, a domain-specific helper, or a supported application
 library bridge.
 
-- Build/install extension artifacts under `$BTRACE_HOME/extensions/` before attaching.
+- Build/install extension artifacts under `$BTRACE_HOME/extensions/` before the agent loads: it
+  discovers extensions once, when it first loads into a JVM. Install with `btracex install`; the
+  `btrace-observability` plugin's `btrace-extension-install` skill covers the source, verification,
+  license and policy questions to put to the user first.
 - Grant only the permission actually required by the extension; do not default to `grantAll=true`.
 - Inspect failed extensions with `btrace -le <PID>` when a probe attaches but an extension-backed
   feature is unavailable.

@@ -50,6 +50,23 @@ stateless service is better without it, since instantiation fails when no contex
 Verify by inspecting the packaged artifacts, installing, attaching, and taking one trace that
 exercises the injected service against the real target library rather than a stub.
 
+Distribute it where `btracex install` (BTrace 3.1.0 or later) can check it. On Maven Central,
+name the Gradle project after the extension id: a coordinate installs only when its artifactId
+equals the manifest's `BTrace-Extension-Id`, and the zip needs a published `.sha256`. On GitHub,
+build the release in a workflow, not by hand: on a tag push, run the build, write `SHA256SUMS` over
+`build/distributions/*-extension.zip`, attest both with `actions/attest-build-provenance` (job
+permissions `contents: write`, `id-token: write`, `attestations: write`), then attach them to the
+release. `btracex install gh:<owner>/<repo>@<tag>` accepts a zip only with an attestation signed by
+a workflow of that repository; a hand-uploaded zip needs `--trust-unverified`. Keep every release in
+one repository, because users who installed from it need `--replace-source` to take an update from
+another. Before announcing, check it as a user would: `gh attestation verify <zip> --repo
+<owner>/<repo>`, then `btracex install gh:<owner>/<repo>@<tag> --dry-run` and a real install.
+
+Set `btraceExtension { license = '<SPDX expression>' }` (default `Apache-2.0`) and keep `LICENSE`
+and `NOTICE` in the project directory; the plugin packages them into both jars and the zip.
+`btracex` shows Apache-2.0, MIT, BSD-2-Clause and BSD-3-Clause; any other license makes users read
+and accept the shipped texts, and refuses an extension that declares none.
+
 Packaging mechanics, permission scanning, and the shared project layout are covered by
 `btrace-extensions-and-permissions`. Fat agents for deployment are covered by the
 `btrace-observability` plugin's startup and packaging guidance.
