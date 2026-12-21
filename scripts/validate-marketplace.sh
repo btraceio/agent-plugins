@@ -61,7 +61,7 @@ fi
 while IFS='|' read -r relative_path expected; do
   [[ -z "$relative_path" || "$relative_path" == \#* ]] && continue
   source_file="$source_dir/$relative_path"
-  if [[ ! -f "$source_file" ]] || ! grep -Fq "$expected" "$source_file"; then
+  if [[ ! -f "$source_file" ]] || ! grep -Fq -- "$expected" "$source_file"; then
     echo "error: BTrace source fact changed or is missing: $relative_path :: $expected" >&2
     exit 1
   fi
