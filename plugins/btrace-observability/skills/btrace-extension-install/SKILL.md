@@ -78,7 +78,7 @@ These flags each need their own explicit yes, with the consequence stated:
 | --- | --- |
 | `--trust-unverified` | Installing code whose origin and integrity cannot be checked |
 | `--accept-license '<expr>'` | The license terms, on the user's behalf |
-| `--replace-source` | Replacing an extension installed from one GitHub repository with one from another |
+| `--replace-source` | Replacing an extension installed from one GitHub repository with one from another, or a `btrace-*` extension with one not from BTrace |
 | `btracex verifier install` | Downloading the ~23 MB attestation verifier bundle (Java 11+) |
 
 If `btracex` reports that no attestation verifier can run, offer the two fixes: `btracex verifier
