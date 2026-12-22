@@ -27,9 +27,10 @@ useless for the JVM in front of you.
 
 The agent scans `<BTrace home>/extensions/` of the distribution it was loaded from, the target JVM
 user's `~/.btrace/extensions/`, and directories in `BTRACE_EXT_PATH`. `btracex install` writes to
-`$BTRACE_HOME/extensions/`, or `~/.btrace/extensions/` of the user running it when `BTRACE_HOME` is
-not set: run it so that the directory is one the target's agent scans (same host or container, same
-BTrace home or same user).
+`$BTRACE_HOME/extensions/`, and the `btracex` launcher sets `BTRACE_HOME` to its own distribution
+when it is not set, so the extension lands in the `extensions/` of the distribution whose `btracex`
+you ran. Run the `btracex` of the BTrace distribution the target's agent loads from (same host or
+container), or set `BTRACE_HOME` to it.
 
 ## 3. Choose the source
 
@@ -41,7 +42,8 @@ In order of preference:
 3. **A third-party GitHub repository the user named**: `gh:<owner>/<repo>@<tag>[/<extension-id>]`.
    Do not pick a third-party repository yourself from search results; name the candidate and let
    the user choose.
-4. **A local zip the user built or received**: needs `--trust-unverified` (step 4).
+4. **A local zip the user built or received, or an https URL**: nothing can be checked, so both
+   need `--trust-unverified` (step 4). Plain `http://` is refused.
 
 `gh:` targets and the options below need BTrace 3.1.0 or later. If `btracex install` does not
 accept `gh:` or `--trust-unverified`, the installed `btracex` is older: it installs local zips and
@@ -59,7 +61,7 @@ Ask one question that covers everything the user is agreeing to:
 
 - the extension id and version, and the source (say plainly when it is not BTrace's own);
 - what will be checked: a GitHub attestation (the zip was built by that repository's own CI) or
-  the repository's published checksum, or nothing for a local zip or plain URL;
+  the repository's published checksum, or nothing for a local zip or an https URL;
 - its license. Apache-2.0, MIT, BSD-2-Clause and BSD-3-Clause are only shown. Any other license
   (including BTrace's GPL-2.0-only WITH Classpath-exception-2.0 extensions) must be accepted;
 - the permissions it declares, and whether it is privileged (network, threads, file write, native,
@@ -96,8 +98,10 @@ policy is a separate question for the user, after the install:
 btracex policy set --allowExtensions <extension-id> --home
 ```
 
-Allow the one extension; do not set `--allowPrivileged true` (every privileged extension) or
-`grantAll`. In a launch-time or shared deployment, the policy may be managed by someone else; ask
+`--home` writes `~/.btrace/permissions.properties` of the user running `btracex`, and the agent
+reads the one of the user the target JVM runs as: run it as that user, or name the file the target
+reads with `--policy-file <path>`. Allow the one extension; do not set `--allowPrivileged true`
+(every privileged extension) or `grantAll`. In a launch-time or shared deployment, the policy may be managed by someone else; ask
 who owns it rather than editing it.
 
 ## 6. Verify and record

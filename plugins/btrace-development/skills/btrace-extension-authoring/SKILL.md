@@ -52,7 +52,8 @@ exercises the injected service against the real target library rather than a stu
 
 Distribute it where `btracex install` (BTrace 3.1.0 or later) can check it. On Maven Central,
 name the Gradle project after the extension id: a coordinate installs only when its artifactId
-equals the manifest's `BTrace-Extension-Id`, and the zip needs a published `.sha256`. On GitHub,
+equals the manifest's `BTrace-Extension-Id`, and the zip is checked against the `.sha256` published
+next to it (a `.sha1` when there is none; publish the `.sha256`). On GitHub,
 build the release in a workflow, not by hand: on a tag push, run the build, write `SHA256SUMS` over
 `build/distributions/*-extension.zip`, attest both with `actions/attest-build-provenance` (job
 permissions `contents: write`, `id-token: write`, `attestations: write`), then attach them to the

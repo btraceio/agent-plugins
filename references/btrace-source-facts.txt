@@ -23,3 +23,7 @@ btrace-core/src/main/java/io/btrace/core/extensions/Permission.java|APPLICATION_
 btrace-extensions/btrace-appaccess/src/main/java/io/btrace/appaccess/AppAccessService.java|@ServiceDescriptor(permissions = {Permission.APPLICATION_ACCESS})
 docs/Migration-2.x-to-3.0.md|Use `identityStr(o)` as the key, or `btrace-appaccess`.
 docs/PermissionPolicy.md|so `APPLICATION_ACCESS` is never found by the check
+btrace-dist/src/main/resources/bin/btracex|export BTRACE_HOME
+btrace-client/src/main/java/io/btrace/extcli/Installer.java|Plain http is refused.
+btrace-client/src/main/java/io/btrace/extcli/PolicyFile.java|".btrace", "permissions.properties"
+docs/PermissionPolicy.md|`~/.btrace/permissions.properties`
