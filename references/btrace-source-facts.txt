@@ -18,3 +18,8 @@ docs/BTraceExtensionDevelopmentGuide.md|actions/attest-build-provenance
 btrace-core/src/main/java/io/btrace/extension/impl/ExtensionLoaderImpl.java|This should be called once
 btrace-core/src/main/java/io/btrace/extension/ExtensionLoader.java|BTRACE_EXT_PATH
 btrace-core/src/main/java/io/btrace/extension/ExtensionLoader.java|.btrace/extensions
+# btrace-extensions-and-permissions (BTrace 3.1.0: btrace-appaccess)
+btrace-core/src/main/java/io/btrace/core/extensions/Permission.java|APPLICATION_ACCESS;
+btrace-extensions/btrace-appaccess/src/main/java/io/btrace/appaccess/AppAccessService.java|@ServiceDescriptor(permissions = {Permission.APPLICATION_ACCESS})
+docs/Migration-2.x-to-3.0.md|Use `identityStr(o)` as the key, or `btrace-appaccess`.
+docs/PermissionPolicy.md|so `APPLICATION_ACCESS` is never found by the check

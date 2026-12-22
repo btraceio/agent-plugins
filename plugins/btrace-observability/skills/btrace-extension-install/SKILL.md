@@ -63,7 +63,7 @@ Ask one question that covers everything the user is agreeing to:
 - its license. Apache-2.0, MIT, BSD-2-Clause and BSD-3-Clause are only shown. Any other license
   (including BTrace's GPL-2.0-only WITH Classpath-exception-2.0 extensions) must be accepted;
 - the permissions it declares, and whether it is privileged (network, threads, file write, native,
-  exec, reflection, classloader and similar): `btracex inspect <zip|id>` prints them for a local
+  exec, reflection, classloader, running application code and similar): `btracex inspect <zip|id>` prints them for a local
   zip or after the install;
 - that the target JVM sees it only after the agent next loads (step 2).
 

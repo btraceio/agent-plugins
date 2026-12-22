@@ -23,3 +23,14 @@ library bridge.
   `btrace.system.appendJar` escape hatch is trusted-only and should be avoided for normal use.
 - An extension that needs network, reflection, filesystem, threads, or system properties should
   declare that need explicitly and be reviewed as a deployed component.
+- A probe never runs application code by default: `str` prints an application object as
+  `class@identityHash`, and `btrace-utils` refuses application objects as map keys and lookups in
+  the application's own maps. When the investigation needs an object's own `toString`, `hashCode`,
+  `equals` or `compareTo`, or a lookup in an application map, use `AppAccessService` from
+  `btrace-appaccess`, which needs the privileged `APPLICATION_ACCESS` permission. Ask before
+  allowing it, and say what it means: application code then runs inside the probe, with its side
+  effects, its locks, calls back into instrumented methods, and its exceptions. Prefer reading the
+  fields that matter with `btrace-reflection`, or keying by `identityStr(o)`, when that answers the
+  question. The bytecode check cannot detect `APPLICATION_ACCESS`, so it rests on the extension's
+  own declaration: allow only `btrace-appaccess` for it, not an unreviewed extension that claims
+  it.
