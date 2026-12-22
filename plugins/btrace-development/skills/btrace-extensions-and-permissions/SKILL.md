@@ -29,8 +29,9 @@ library bridge.
   `equals` or `compareTo`, or a lookup in an application map, use `AppAccessService` from
   `btrace-appaccess`, which needs the privileged `APPLICATION_ACCESS` permission. Ask before
   allowing it, and say what it means: application code then runs inside the probe, with its side
-  effects, its locks, calls back into instrumented methods, and its exceptions. Prefer reading the
-  fields that matter with `btrace-reflection`, or keying by `identityStr(o)`, when that answers the
-  question. The bytecode check cannot detect `APPLICATION_ACCESS`, so it rests on the extension's
+  effects, its locks, calls back into instrumented methods, and its exceptions. Prefer keying by
+  `identityStr(o)`, or reading the fields that matter with `btrace-reflection`, when that answers
+  the question. `btrace-reflection` is privileged too (`REFLECTION`: it reads private state), so
+  allowing it is also the user's decision, asked the same way. The bytecode check cannot detect `APPLICATION_ACCESS`, so it rests on the extension's
   own declaration: allow only `btrace-appaccess` for it, not an unreviewed extension that claims
   it.

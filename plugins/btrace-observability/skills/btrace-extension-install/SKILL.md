@@ -12,9 +12,12 @@ output as that yes.
 
 ## 1. Find out whether an install is needed
 
-- `btracex list` shows what is installed; `btrace -le <PID>` shows what the agent in that JVM
-  loaded. BTrace distributions already ship their own extensions in `$BTRACE_HOME/extensions/`.
+- `btracex list` shows what is installed. `btrace -le <PID>` lists the extensions that **failed**
+  to load in that JVM (blocked or broken); an extension that loaded fine is not in that list.
+  BTrace distributions already ship their own extensions in `$BTRACE_HOME/extensions/`.
 - An extension that is installed but blocked needs a policy change, not an install (step 5).
+  The agent reads the policy once, when it loads, so a policy change also needs the target JVM to
+  restart with the agent.
 - Prefer a built-in probe when it answers the question; an extension is worth it for a reusable
   integration (metrics export, a library bridge), not for one observation.
 
@@ -27,10 +30,16 @@ useless for the JVM in front of you.
 
 The agent scans `<BTrace home>/extensions/` of the distribution it was loaded from, the target JVM
 user's `~/.btrace/extensions/`, and directories in `BTRACE_EXT_PATH`. `btracex install` writes to
-`$BTRACE_HOME/extensions/`, and the `btracex` launcher sets `BTRACE_HOME` to its own distribution
-when it is not set, so the extension lands in the `extensions/` of the distribution whose `btracex`
-you ran. Run the `btracex` of the BTrace distribution the target's agent loads from (same host or
+`$BTRACE_HOME/extensions/`. The `btracex` launcher keeps a `BTRACE_HOME` it inherits when that is a
+directory, and otherwise sets it to its own distribution. Check `BTRACE_HOME` in your shell, then
+run the `btracex` of the BTrace distribution the target's agent loads from (same host or
 container), or set `BTRACE_HOME` to it.
+
+When the same extension id is in more than one of those places, the agent takes the copy from
+`BTRACE_EXT_PATH` first, then `~/.btrace/extensions/`, then the distribution's `extensions/`,
+whatever their versions. An older copy in `~/.btrace/extensions/` therefore wins over a newer one
+you install into the distribution. Look for the id in all three before installing, and tell the
+user which copy the agent will load.
 
 ## 3. Choose the source
 
@@ -64,9 +73,12 @@ Ask one question that covers everything the user is agreeing to:
   the repository's published checksum, or nothing for a local zip or an https URL;
 - its license. Apache-2.0, MIT, BSD-2-Clause and BSD-3-Clause are only shown. Any other license
   (including BTrace's GPL-2.0-only WITH Classpath-exception-2.0 extensions) must be accepted;
-- the permissions it declares, and whether it is privileged (network, threads, file write, native,
-  exec, reflection, classloader, running application code and similar): `btracex inspect <zip|id>` prints them for a local
-  zip or after the install;
+- for a local zip, the permissions it declares and whether it is privileged (network, threads,
+  file write, native, exec, reflection, classloader, running application code and similar):
+  `btracex inspect <zip>` prints them, and reads the zip without running any of its code. For
+  `gh:` and Maven targets nothing shows them before the install (`--dry-run` shows only URLs and
+  the expected signer), and a README or release page is not evidence. Say so, and ask the
+  permissions question after the install, before anything can use the extension (step 5);
 - that the target JVM sees it only after the agent next loads (step 2).
 
 Run `btracex install <target>` only after a yes. When the license is not on the short list,
@@ -80,8 +92,8 @@ These flags each need their own explicit yes, with the consequence stated:
 | --- | --- |
 | `--trust-unverified` | Installing code whose origin and integrity cannot be checked |
 | `--accept-license '<expr>'` | The license terms, on the user's behalf |
-| `--replace-source` | Replacing an extension installed from one GitHub repository with one from another, or a `btrace-*` extension with one not from BTrace |
-| `btracex verifier install` | Downloading the ~23 MB attestation verifier bundle (Java 11+) |
+| `--replace-source` | Installing over an extension that was installed from a GitHub repository, from anywhere else (another repository, Maven, a URL, a local zip); or installing a `btrace-*` id from a source that is not BTrace's own, even when nothing is installed under that id yet |
+| `btracex verifier install` | Downloading the ~21 MB attestation verifier bundle (Java 11+) |
 
 If `btracex` reports that no attestation verifier can run, offer the two fixes: `btracex verifier
 install` (Java 11 or later) or installing the GitHub CLI (`gh`). Do not suggest
@@ -89,25 +101,44 @@ install` (Java 11 or later) or installing the GitHub CLI (`gh`). Do not suggest
 digest does not match, stop: report it as a possible tampered or mislabelled release, and do not
 retry with weaker options.
 
-## 5. Allow it in the permission policy
+## 5. Allow it in the permission policy, if it needs that
 
-An installed extension links its implementation only when the policy allows it. Changing the
-policy is a separate question for the user, after the install:
+Run `btracex inspect <extension-id>` after the install and tell the user what it declares. An
+extension that declares no privileged permission links with no policy entry: stop here. A
+privileged one links only when the policy allows it, and the agent reads the policy only when it
+loads. Changing the policy is a separate question for the user.
+
+First find the policy file the target's agent reads. It uses the first of these that exists, and
+only that one:
+
+1. the file named by `-Dbtrace.permissions` on the target JVM's command line;
+2. `~/.btrace/permissions.properties` of the user the target JVM runs as;
+3. that user's `~/.config/btrace/permissions.properties`;
+4. `META-INF/btrace/permissions.properties` on the target's class path (a fat agent's own policy).
+
+Edit that file with `--policy-file <path>`. Creating `~/.btrace/permissions.properties` when the
+policy is in 3 or 4 shadows it, deny rules included, and has no effect when 1 is set. If the policy
+is 4, or the deployment's policy is managed by someone else, ask who owns it instead of editing it.
+
+`--allowExtensions` replaces the whole list. Read the current one first, and pass it back with the
+new id added:
 
 ```bash
-btracex policy set --allowExtensions <extension-id> --home
+btracex policy print --policy-file <path>
+btracex policy set --allowExtensions <current-ids>,<extension-id> --policy-file <path>
 ```
 
-`--home` writes `~/.btrace/permissions.properties` of the user running `btracex`, and the agent
-reads the one of the user the target JVM runs as: run it as that user, or name the file the target
-reads with `--policy-file <path>`. Allow the one extension; do not set `--allowPrivileged true`
-(every privileged extension) or `grantAll`. In a launch-time or shared deployment, the policy may be managed by someone else; ask
-who owns it rather than editing it.
+Show the user the list before and after. Allow the one extension; do not set
+`--allowPrivileged true` (every privileged extension) or `grantAll`. The change takes effect only
+when the target JVM restarts with the agent.
 
 ## 6. Verify and record
 
 - `btracex inspect <extension-id>` shows `Source`, `Checked` and `Accepted`: what was installed,
   how it was verified, and how its license was accepted. Include them in the investigation notes.
-- After the agent next loads, `btrace -le <PID>` should list the extension. A probe that injects
-  its service with a plain `@Injected` field fails to deploy while the extension is missing or
-  blocked; that failure is the signal to come back to steps 1 and 5.
+- After the agent next loads, `btrace -le <PID>` should **not** list the extension: it lists only
+  extensions that failed to load, with the reason. A probe that injects its service with a plain
+  `@Injected` field fails to deploy while the extension is missing or blocked; that failure, or the
+  extension in the `-le` list, is the signal to come back to steps 1 and 5.
+- To undo an install, remove its directory, `<extensions dir>/<extension-id>`, after the user
+  agrees; `btracex` has no uninstall command.

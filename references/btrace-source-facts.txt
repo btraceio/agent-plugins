@@ -27,3 +27,16 @@ btrace-dist/src/main/resources/bin/btracex|export BTRACE_HOME
 btrace-client/src/main/java/io/btrace/extcli/Installer.java|Plain http is refused.
 btrace-client/src/main/java/io/btrace/extcli/PolicyFile.java|".btrace", "permissions.properties"
 docs/PermissionPolicy.md|`~/.btrace/permissions.properties`
+# btrace-extension-install corrections (independent review)
+btrace-core/src/main/resources/io/btrace/core/messages.properties|List failed extensions
+btrace-client/src/main/java/io/btrace/extcli/PolicyFile.java|{@code --allowExtensions}/{@code --denyExtensions} replace
+btrace-core/src/main/java/io/btrace/extension/PermissionPolicy.java|".config/btrace/permissions.properties"
+btrace-core/src/main/java/io/btrace/extension/PermissionPolicy.java|System.getProperty("btrace.permissions")
+btrace-core/src/main/java/io/btrace/extension/PermissionPolicy.java|"META-INF/btrace/permissions.properties"
+btrace-agent/src/main/java/io/btrace/agent/Main.java|PermissionPolicy.get().loadFromDefaults();
+docs/PermissionPolicy.md|3. The extension declares no privileged permission: links.
+btrace-core/src/main/java/io/btrace/extension/ExtensionRepository.java|public static final int USER = 200;
+btrace-core/src/main/java/io/btrace/extension/ExtensionRepository.java|public static final int ENVIRONMENT = 300;
+btrace-dist/src/main/resources/bin/btracex|if [ -z "$BTRACE_HOME" -o ! -d "$BTRACE_HOME" ]; then
+btrace-client/src/main/java/io/btrace/extcli/ExtensionInspector.java|never by loading the classes
+btrace-core/src/main/java/io/btrace/core/extensions/Permission.java|REFLECTION
