@@ -66,20 +66,23 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@3f131e8634966bd73d06cc69884922b02e6faf92 # v6
 
-      - name: Build the BTrace distribution JAR
+      # The fat agent is what io.btrace:btrace publishes and JBang resolves for the plugin: btrace.jar
+      # with the bundled extensions embedded. The plain btrace.jar finds extensions only in the
+      # extensions/ directory of a distribution, so a probe using an extension API, such as
+      # @Export from btrace-jvmstat since BTrace 3.1.0, would not compile against it here.
+      - name: Build the BTrace fat agent JAR
         working-directory: btrace
-        run: ./gradlew --no-daemon :btrace-dist:btraceJar
+        run: ./gradlew --no-daemon :btrace-dist:fatAgentJar
 
       - name: Locate the BTrace JAR
         run: |
-          shopt -s nullglob
-          jars=("$GITHUB_WORKSPACE"/btrace/btrace-dist/build/resources/main/v*/libs/btrace.jar)
-          if [ "${#jars[@]}" -ne 1 ]; then
-            echo "::error::expected exactly one btrace.jar, found ${#jars[@]}: ${jars[*]}"
+          jar="$GITHUB_WORKSPACE/btrace/btrace-dist/build/fat-agent/btrace-agent-fat.jar"
+          if [ ! -f "$jar" ]; then
+            echo "::error::no fat agent JAR at $jar"
             exit 1
           fi
-          echo "BTRACE_JAR=${jars[0]}" >> "$GITHUB_ENV"
-          echo "Using ${jars[0]} from BTrace $(git -C btrace rev-parse --short HEAD)"
+          echo "BTRACE_JAR=$jar" >> "$GITHUB_ENV"
+          echo "Using $jar from BTrace $(git -C btrace rev-parse --short HEAD)"
 
       - name: Run MCP end-to-end tests
         working-directory: plugins/btrace-observability/mcp

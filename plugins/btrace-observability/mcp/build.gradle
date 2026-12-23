@@ -36,8 +36,9 @@ tasks.withType(Test).configureEach {
 
 // End-to-end tests run the real server against a live sample JVM, so they are not part of `check`.
 // By default the server is launched through JBang, as the plugin manifests do, which needs jbang on
-// PATH and a resolvable io.btrace:btrace artifact. Set BTRACE_JAR (or -PbtraceJar) to a masked
-// btrace.jar, e.g. from a CI build of BTrace, to run the compiled server against that JAR instead.
+// PATH and a resolvable io.btrace:btrace artifact. Set BTRACE_JAR (or -PbtraceJar) to a BTrace fat
+// agent JAR (btrace-dist/build/fat-agent/btrace-agent-fat.jar, what io.btrace:btrace publishes), e.g.
+// from a CI build of BTrace, to run the compiled server against that JAR instead.
 def btraceJar = providers.gradleProperty('btraceJar')
     .orElse(providers.environmentVariable('BTRACE_JAR'))
     .map { it.trim() ? it.trim() : null }
