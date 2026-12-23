@@ -53,6 +53,7 @@ class McpSilentDropE2ETest {
     sampleApp =
         new ProcessBuilder(
                 javaTool("java"),
+                E2EPermissions.jvmArgument(logDir),
                 "-Dbtrace.heartbeat.timeout=" + TIMEOUT_MILLIS,
                 "-cp",
                 System.getProperty("e2e.sampleClasspath"),

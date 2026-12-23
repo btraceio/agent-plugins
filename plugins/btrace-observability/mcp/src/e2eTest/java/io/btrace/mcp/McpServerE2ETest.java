@@ -59,7 +59,12 @@ class McpServerE2ETest {
     logDir.mkdirs();
 
     sampleApp =
-        new ProcessBuilder(javaTool("java"), "-cp", requiredProperty("e2e.sampleClasspath"), TARGET)
+        new ProcessBuilder(
+                javaTool("java"),
+                E2EPermissions.jvmArgument(logDir),
+                "-cp",
+                requiredProperty("e2e.sampleClasspath"),
+                TARGET)
             .redirectError(new File(logDir, "sample-app.err"))
             .start();
     pid = String.valueOf(sampleApp.pid());
@@ -287,9 +292,15 @@ class McpServerE2ETest {
   @Order(13)
   void aBusyPortIsReportedWithTheArgumentThatAvoidsIt() throws Exception {
     // The client checks the port only for a JVM with no agent yet, so this needs a fresh target.
+    File logDir = new File(System.getProperty("e2e.logDir", "build/e2e"));
     Process freshApp =
-        new ProcessBuilder(javaTool("java"), "-cp", requiredProperty("e2e.sampleClasspath"), TARGET)
-            .redirectError(new File(System.getProperty("e2e.logDir", "build/e2e"), "fresh-app.err"))
+        new ProcessBuilder(
+                javaTool("java"),
+                E2EPermissions.jvmArgument(logDir),
+                "-cp",
+                requiredProperty("e2e.sampleClasspath"),
+                TARGET)
+            .redirectError(new File(logDir, "fresh-app.err"))
             .start();
     try (ServerSocket busy = new ServerSocket(0)) {
       awaitReady(freshApp);

@@ -35,6 +35,13 @@ session that deployed the probe is alive; for results that must outlive it, or t
 reads elsewhere, have the probe export counters (`@Export` fields, read with
 `jcmd <PID> PerfCounter.print`).
 
+Since BTrace 3.1.0, `@Export` comes from the privileged `btrace-jvmstat` extension. The target's
+agent refuses such a probe ("Blocked privileged extension") unless the target JVM's permission
+policy allows `btrace-jvmstat`. Allowing it is the user's decision: ask first, then change the
+policy as step 5 of `btrace-extension-install` describes. The agent reads the policy only when it
+loads, so a JVM that already runs the agent picks up the change only after a restart. Without the
+grant, keep results in the probe's output instead.
+
 - The MCP server uses the local JVM Attach API; it cannot attach across SSH, Docker, or Kubernetes
   boundaries. For those cases, first use `btrace-runtime-access` to place the client/server in the
   target environment.

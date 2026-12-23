@@ -47,7 +47,11 @@ class McpLostConnectionE2ETest {
     logDir.mkdirs();
     sampleApp =
         new ProcessBuilder(
-                javaTool("java"), "-cp", System.getProperty("e2e.sampleClasspath"), TARGET)
+                javaTool("java"),
+                E2EPermissions.jvmArgument(logDir),
+                "-cp",
+                System.getProperty("e2e.sampleClasspath"),
+                TARGET)
             .redirectError(new File(logDir, "lost-connection-app.err"))
             .start();
     pid = String.valueOf(sampleApp.pid());
