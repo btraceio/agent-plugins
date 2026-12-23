@@ -37,6 +37,7 @@ All of these are bundled in this one plugin and may be combined for an incident:
 | `btrace-data-safety` | Sensitive output, production load, permissions, and scope escalation. |
 | `btrace-mcp-operations` | Local BTrace MCP server workflows. |
 | `btrace-startup-and-packaging` | Launch-time agents, fat agents, immutable images, and distroless workloads. |
+| `btrace-extension-install` | Installing an extension with `btracex install`: source, verification, license acceptance, policy, and the questions to ask first. |
 | `btrace-legacy-libs-migration` | Retired `libs`/profile packaging, and moving it into an extension. |
 
 ## Typical compositions

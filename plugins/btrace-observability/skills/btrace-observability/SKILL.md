@@ -31,6 +31,7 @@ any probe on a production or shared JVM.
 | Historical profile context or JFR/async-profiler correlation | `jfr-analyzer`, `async-profiler-interop`, and `jfr-btrace-interop` when installed |
 | Immutable images, no attach, or launch-time deployment | `btrace-startup-and-packaging` |
 | Legacy `libs`/profile packaging that must become an extension | `btrace-legacy-libs-migration` |
+| An extension that is missing, blocked, or that the user wants installed | `btrace-extension-install` |
 
 For a typical production incident, combine runtime access + the relevant diagnosis skill + lifecycle
 + data safety. Do not force every request through every skill.

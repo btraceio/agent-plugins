@@ -5,3 +5,38 @@ docs/GettingStarted.md|shareProcessNamespace: true
 docs/Troubleshooting.md|Target JVM started with `-XX:+DisableAttachMechanism`
 docs/architecture/agent-manifest-libs.md|BTrace-Boot-Libs
 docs/architecture/agent-manifest-libs.md|BTrace-System-Libs
+# btrace-extension-install and btrace-extension-authoring (BTrace 3.1.0: btracex install from GitHub releases)
+docs/InstallingExtensions.md|gh:<owner>/<repo>@<tag>[/<asset or id>]
+docs/InstallingExtensions.md|btracex verifier install
+docs/InstallingExtensions.md|--accept-license 'GPL-2.0-only WITH Classpath-exception-2.0'
+docs/InstallingExtensions.md|`Apache-2.0`, `MIT`, `BSD-2-Clause` and `BSD-3-Clause`
+docs/InstallingExtensions.md|Extension ids starting with `btrace-` are BTrace's
+docs/InstallingExtensions.md|pass `--replace-source`
+docs/InstallingExtensions.md|`release/X.Y._` branch
+docs/BTraceExtensionDevelopmentGuide.md|### Publishing on GitHub releases
+docs/BTraceExtensionDevelopmentGuide.md|actions/attest-build-provenance
+btrace-core/src/main/java/io/btrace/extension/impl/ExtensionLoaderImpl.java|This should be called once
+btrace-core/src/main/java/io/btrace/extension/ExtensionLoader.java|BTRACE_EXT_PATH
+btrace-core/src/main/java/io/btrace/extension/ExtensionLoader.java|.btrace/extensions
+# btrace-extensions-and-permissions (BTrace 3.1.0: btrace-appaccess)
+btrace-core/src/main/java/io/btrace/core/extensions/Permission.java|APPLICATION_ACCESS;
+btrace-extensions/btrace-appaccess/src/main/java/io/btrace/appaccess/AppAccessService.java|@ServiceDescriptor(permissions = {Permission.APPLICATION_ACCESS})
+docs/Migration-2.x-to-3.0.md|Use `identityStr(o)` as the key, or `btrace-appaccess`.
+docs/PermissionPolicy.md|so `APPLICATION_ACCESS` is never found by the check
+btrace-dist/src/main/resources/bin/btracex|export BTRACE_HOME
+btrace-client/src/main/java/io/btrace/extcli/Installer.java|Plain http is refused.
+btrace-client/src/main/java/io/btrace/extcli/PolicyFile.java|".btrace", "permissions.properties"
+docs/PermissionPolicy.md|`~/.btrace/permissions.properties`
+# btrace-extension-install corrections (independent review)
+btrace-core/src/main/resources/io/btrace/core/messages.properties|List failed extensions
+btrace-client/src/main/java/io/btrace/extcli/PolicyFile.java|{@code --allowExtensions}/{@code --denyExtensions} replace
+btrace-core/src/main/java/io/btrace/extension/PermissionPolicy.java|".config/btrace/permissions.properties"
+btrace-core/src/main/java/io/btrace/extension/PermissionPolicy.java|System.getProperty("btrace.permissions")
+btrace-core/src/main/java/io/btrace/extension/PermissionPolicy.java|"META-INF/btrace/permissions.properties"
+btrace-agent/src/main/java/io/btrace/agent/Main.java|PermissionPolicy.get().loadFromDefaults();
+docs/PermissionPolicy.md|3. The extension declares no privileged permission: links.
+btrace-core/src/main/java/io/btrace/extension/ExtensionRepository.java|public static final int USER = 200;
+btrace-core/src/main/java/io/btrace/extension/ExtensionRepository.java|public static final int ENVIRONMENT = 300;
+btrace-dist/src/main/resources/bin/btracex|if [ -z "$BTRACE_HOME" -o ! -d "$BTRACE_HOME" ]; then
+btrace-client/src/main/java/io/btrace/extcli/ExtensionInspector.java|never by loading the classes
+btrace-core/src/main/java/io/btrace/core/extensions/Permission.java|REFLECTION
