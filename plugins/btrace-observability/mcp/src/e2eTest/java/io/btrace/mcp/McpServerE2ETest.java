@@ -373,15 +373,20 @@ class McpServerE2ETest {
         new ProcessBuilder(javaTool("jcmd"), pid, "PerfCounter.print")
             .redirectErrorStream(true)
             .start();
-    String suffix = "/" + probe + "." + field + "=";
+    // BTrace 3.1.0 names the counter btrace.<declared class>.<field>; 3.0 named it after the renamed
+    // io/btrace/runtime/auxiliary/<class>, so either separator may precede the class name
+    String name = probe + "." + field + "=";
     long value = -1;
     try (BufferedReader out =
         new BufferedReader(new InputStreamReader(jcmd.getInputStream(), StandardCharsets.UTF_8))) {
       String line;
       while ((line = out.readLine()) != null) {
-        int at = line.indexOf(suffix);
+        int at = line.indexOf("." + name);
+        if (at < 0) {
+          at = line.indexOf("/" + name);
+        }
         if (at >= 0) {
-          value = Long.parseLong(line.substring(at + suffix.length()).trim());
+          value = Long.parseLong(line.substring(at + 1 + name.length()).trim());
         }
       }
     }
