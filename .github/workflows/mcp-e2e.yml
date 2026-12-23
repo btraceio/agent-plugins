@@ -13,7 +13,7 @@ on:
     paths:
       - 'plugins/btrace-observability/mcp/**'
       - '.github/workflows/mcp-e2e.yml'
-  # The daily run tests BTrace develop, so upstream changes surface here instead of on unrelated PRs.
+  # The daily run tests BTrace main, so upstream changes surface here instead of on unrelated PRs.
   schedule:
     - cron: '17 5 * * *'
   workflow_dispatch:
@@ -60,7 +60,7 @@ jobs:
         uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7
         with:
           repository: btraceio/btrace
-          ref: ${{ inputs.btrace-ref || (github.event_name == 'schedule' && 'develop') || env.BTRACE_PIN }}
+          ref: ${{ inputs.btrace-ref || (github.event_name == 'schedule' && 'main') || env.BTRACE_PIN }}
           path: btrace
 
       - name: Set up Gradle
