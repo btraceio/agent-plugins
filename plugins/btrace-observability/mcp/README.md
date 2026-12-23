@@ -31,8 +31,11 @@ They exercise every tool and prompt against a sample JVM, observing probe effect
 counters read with `jcmd`. No LLM is involved. By default they launch the server through JBang, as
 the plugin manifests do, which needs `jbang` on `PATH` and a resolvable `io.btrace:btrace` artifact,
 so they are not part of `check`. To test against a BTrace build instead, such as in CI, point them
-at its masked JAR:
+at its fat agent JAR, built with `./gradlew :btrace-dist:fatAgentJar`. That is the JAR
+`io.btrace:btrace` publishes, with the bundled extensions embedded. The plain `libs/btrace.jar`
+finds extensions only in a distribution's `extensions/` directory, so since BTrace 3.1.0 the
+`@Export` counters, which come from the `btrace-jvmstat` extension, do not compile against it.
 
 ```sh
-BTRACE_JAR=/path/to/btrace/btrace-dist/build/resources/main/v<version>/libs/btrace.jar ./gradlew e2eTest
+BTRACE_JAR=/path/to/btrace/btrace-dist/build/fat-agent/btrace-agent-fat.jar ./gradlew e2eTest
 ```

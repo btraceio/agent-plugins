@@ -40,3 +40,5 @@ btrace-core/src/main/java/io/btrace/extension/ExtensionRepository.java|public st
 btrace-dist/src/main/resources/bin/btracex|if [ -z "$BTRACE_HOME" -o ! -d "$BTRACE_HOME" ]; then
 btrace-client/src/main/java/io/btrace/extcli/ExtensionInspector.java|never by loading the classes
 btrace-core/src/main/java/io/btrace/core/extensions/Permission.java|REFLECTION
+# btrace-mcp-operations: @Export needs the privileged btrace-jvmstat extension allowed (BTrace 3.1.0)
+docs/QuickReference.md|btracex policy set --allowExtensions btrace-jvmstat

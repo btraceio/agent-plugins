@@ -59,7 +59,12 @@ class McpServerE2ETest {
     logDir.mkdirs();
 
     sampleApp =
-        new ProcessBuilder(javaTool("java"), "-cp", requiredProperty("e2e.sampleClasspath"), TARGET)
+        new ProcessBuilder(
+                javaTool("java"),
+                E2EPermissions.jvmArgument(logDir),
+                "-cp",
+                requiredProperty("e2e.sampleClasspath"),
+                TARGET)
             .redirectError(new File(logDir, "sample-app.err"))
             .start();
     pid = String.valueOf(sampleApp.pid());
@@ -287,9 +292,15 @@ class McpServerE2ETest {
   @Order(13)
   void aBusyPortIsReportedWithTheArgumentThatAvoidsIt() throws Exception {
     // The client checks the port only for a JVM with no agent yet, so this needs a fresh target.
+    File logDir = new File(System.getProperty("e2e.logDir", "build/e2e"));
     Process freshApp =
-        new ProcessBuilder(javaTool("java"), "-cp", requiredProperty("e2e.sampleClasspath"), TARGET)
-            .redirectError(new File(System.getProperty("e2e.logDir", "build/e2e"), "fresh-app.err"))
+        new ProcessBuilder(
+                javaTool("java"),
+                E2EPermissions.jvmArgument(logDir),
+                "-cp",
+                requiredProperty("e2e.sampleClasspath"),
+                TARGET)
+            .redirectError(new File(logDir, "fresh-app.err"))
             .start();
     try (ServerSocket busy = new ServerSocket(0)) {
       awaitReady(freshApp);
@@ -362,15 +373,20 @@ class McpServerE2ETest {
         new ProcessBuilder(javaTool("jcmd"), pid, "PerfCounter.print")
             .redirectErrorStream(true)
             .start();
-    String suffix = "/" + probe + "." + field + "=";
+    // BTrace 3.1.0 names the counter btrace.<declared class>.<field>; 3.0 named it after the renamed
+    // io/btrace/runtime/auxiliary/<class>, so either separator may precede the class name
+    String name = probe + "." + field + "=";
     long value = -1;
     try (BufferedReader out =
         new BufferedReader(new InputStreamReader(jcmd.getInputStream(), StandardCharsets.UTF_8))) {
       String line;
       while ((line = out.readLine()) != null) {
-        int at = line.indexOf(suffix);
+        int at = line.indexOf("." + name);
+        if (at < 0) {
+          at = line.indexOf("/" + name);
+        }
         if (at >= 0) {
-          value = Long.parseLong(line.substring(at + suffix.length()).trim());
+          value = Long.parseLong(line.substring(at + 1 + name.length()).trim());
         }
       }
     }
