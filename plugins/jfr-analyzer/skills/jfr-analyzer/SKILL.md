@@ -54,5 +54,5 @@ Supported formats:
   .otlp             OpenTelemetry profiles
   .hprof            Java heap dump
 
-Requires: the plugin's jfr-mcp server (jbang --java 26+ io.btrace:jafar-mcp:0.31.0 --stdio --attach)
+Requires: the plugin's jfr-mcp server (jbang --java 25+ io.btrace:jafar-mcp:0.32.1 --stdio --attach)
 ```

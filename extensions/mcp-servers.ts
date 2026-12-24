@@ -11,7 +11,7 @@ export default function (pi: {
 }) {
   pi.registerMcpServer("jafar", {
     command: "jbang",
-    args: ["--java", "26+", "io.btrace:jafar-mcp:0.31.0", "--stdio", "--attach"],
+    args: ["--java", "25+", "io.btrace:jafar-mcp:0.32.1", "--stdio", "--attach"],
     description: "Analyse JFR, pprof, OTLP and HPROF profiling data",
   });
   pi.registerMcpServer("btrace", {
